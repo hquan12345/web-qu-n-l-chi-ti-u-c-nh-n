@@ -1002,6 +1002,6 @@ const server=http.createServer(async(req,res)=>{
   }
 });
 
-server.listen(Number(process.env.PORT||3000),'127.0.0.1',()=>{
+server.listen(Number(process.env.PORT||3000),'0.0.0.0',()=>{
   console.log('FinTrack: http://localhost:'+(process.env.PORT||3000));
 });
