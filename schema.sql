@@ -1,0 +1,107 @@
+PRAGMA foreign_keys=ON;
+
+CREATE TABLE IF NOT EXISTS users(
+ id INTEGER PRIMARY KEY,
+ name TEXT NOT NULL,
+ email TEXT UNIQUE NOT NULL,
+ password TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS sessions(
+ token TEXT PRIMARY KEY,
+ user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ expires INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS categories(
+ id INTEGER PRIMARY KEY,
+ user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ name TEXT NOT NULL,
+ type TEXT NOT NULL CHECK(type IN ('income','expense')),
+ color TEXT NOT NULL,
+ UNIQUE(user_id,name,type)
+);
+
+CREATE TABLE IF NOT EXISTS transactions(
+ id INTEGER PRIMARY KEY,
+ user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ category_id INTEGER NOT NULL REFERENCES categories(id),
+ amount INTEGER NOT NULL CHECK(amount>0),
+ date TEXT NOT NULL,
+ note TEXT NOT NULL,
+ method TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS budgets(
+ id INTEGER PRIMARY KEY,
+ user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ category_id INTEGER NOT NULL REFERENCES categories(id),
+ month TEXT NOT NULL,
+ amount INTEGER NOT NULL CHECK(amount>0),
+ UNIQUE(user_id,category_id,month)
+);
+
+CREATE INDEX IF NOT EXISTS idx_tx_user_date
+ON transactions(user_id,date);
+
+CREATE TABLE IF NOT EXISTS goals(
+ id INTEGER PRIMARY KEY,
+ user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ name TEXT NOT NULL,
+ target INTEGER NOT NULL CHECK(target>0),
+ saved INTEGER NOT NULL DEFAULT 0 CHECK(saved>=0),
+ deadline TEXT NOT NULL,
+ color TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS wallets(
+ id INTEGER PRIMARY KEY,
+ user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ name TEXT NOT NULL,
+ kind TEXT NOT NULL CHECK(kind IN ('cash','bank','ewallet')),
+ opening INTEGER NOT NULL,
+ color TEXT NOT NULL,
+ UNIQUE(user_id,name)
+);
+
+CREATE TABLE IF NOT EXISTS transfers(
+ id INTEGER PRIMARY KEY,
+ user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ from_id INTEGER NOT NULL REFERENCES wallets(id),
+ to_id INTEGER NOT NULL REFERENCES wallets(id),
+ amount INTEGER NOT NULL CHECK(amount>0),
+ date TEXT NOT NULL,
+ note TEXT NOT NULL,
+ CHECK(from_id<>to_id)
+);
+
+CREATE TABLE IF NOT EXISTS bills(
+ id INTEGER PRIMARY KEY,
+ user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ name TEXT NOT NULL,
+ category_id INTEGER NOT NULL REFERENCES categories(id),
+ wallet_id INTEGER NOT NULL REFERENCES wallets(id),
+ amount INTEGER NOT NULL CHECK(amount>0),
+ next_date TEXT NOT NULL,
+ frequency TEXT NOT NULL CHECK(frequency IN ('monthly','yearly','once')),
+ anchor INTEGER NOT NULL,
+ active INTEGER NOT NULL DEFAULT 1 CHECK(active IN (0,1))
+);
+
+CREATE TABLE IF NOT EXISTS bill_payments(
+ id INTEGER PRIMARY KEY,
+ user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ bill_id INTEGER REFERENCES bills(id) ON DELETE SET NULL,
+ transaction_id INTEGER NOT NULL UNIQUE REFERENCES transactions(id),
+ name TEXT NOT NULL,
+ due_date TEXT NOT NULL,
+ paid_date TEXT NOT NULL,
+ amount INTEGER NOT NULL CHECK(amount>0)
+);
+
+CREATE TABLE IF NOT EXISTS audit(
+ id INTEGER PRIMARY KEY,
+ user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+ action TEXT NOT NULL,
+ created TEXT NOT NULL
+);

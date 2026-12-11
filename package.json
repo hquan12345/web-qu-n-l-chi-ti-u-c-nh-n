@@ -1,0 +1,12 @@
+{
+  "name": "fintrack-pro",
+  "version": "3.0.0",
+  "private": true,
+  "description": "Web quan ly chi tieu ca nhan",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "start": "node server.js"
+  }
+}
